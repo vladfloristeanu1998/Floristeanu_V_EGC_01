@@ -34,12 +34,17 @@ void main()
     vec3 N = normalize(uNormalMatrix * aNormal);    // normala in world space, de lungime 1
     vec3 base = aColor * uTint.rgb;                 // culoarea proprie a suprafetei
 
-    // TODO 8.1: componenta ambientala si componenta difuza (Lambert), sectiunea 4.2
-    //   L = directia spre lumina, normalizata (din P spre uLightPos);
-    //   diffuse = max(dot(N, L), 0.0);
-    //   color = uKa * base + uKd * diffuse * base * uLightColor.
-    //   Pana atunci, culoarea nu depinde de lumina:
-    vec3 color = base;
+   // TODO 8.1: componenta ambientala si componenta difuza (Lambert), sectiunea 4.2
+    vec3 L = normalize(uLightPos - P);
+    float diffuse = max(dot(N, L), 0.0);
+    vec3 color = uKa * base + uKd * diffuse * base * uLightColor;
+
+    // Raspuns intrebare P1:
+    // 1. Fara max(..., 0.0): pe fetele opuse luminii (unghi > 90), dot(N, L) este negativ,
+    //    deci componenta difuza ar scadea din lumina ambientala, inegrind complet zonele din umbra
+    //    in loc sa pastreze iluminarea ambientala uniforma.
+    // 2. Cu L = normalize(P - uLightPos): vectorul L are sensul invers (dinspre lumina spre varf),
+    //    astfel ca obiectele ar fi luminate pe spate si umbrite pe partea orientata spre lumina.
 
     // TODO 8.3: componenta speculara (Phong), sectiunea 4.3
     //   V = directia spre privitor (uViewPos), R = reflect(-L, N);
