@@ -46,10 +46,18 @@ void main()
     // 2. Cu L = normalize(P - uLightPos): vectorul L are sensul invers (dinspre lumina spre varf),
     //    astfel ca obiectele ar fi luminate pe spate si umbrite pe partea orientata spre lumina.
 
-    // TODO 8.3: componenta speculara (Phong), sectiunea 4.3
-    //   V = directia spre privitor (uViewPos), R = reflect(-L, N);
-    //   specular = pow(max(dot(R, V), 0.0), uShininess), doar daca diffuse > 0.0;
-    //   color += uKs * specular * uLightColor.
+   // TODO 8.3: componenta speculara (Phong), sectiunea 4.3
+    vec3 V = normalize(uViewPos - P);
+    vec3 R = reflect(-L, N);
+    float specular = diffuse > 0.0 ? pow(max(dot(R, V), 0.0), uShininess) : 0.0;
+    color += uKs * specular * uLightColor;
+
+    // Raspuns intrebare P3:
+    // La umbrirea Gouraud, iluminarea se calculeaza doar in varfurile triunghiurilor, iar culoarea
+    // rezultata se interpoleaza liniar pe suprafata acestora. La o sfera cu putine fete (8 x 4),
+    // triunghiurile sunt mari si varfurile sunt departate. Cand directia de reflexie optima cade in
+    // interiorul unui triunghi (intre varfuri), niciunul dintre cele trei varfuri nu reflecta lumina
+    // spre camera, deci specular este ~0 in toate varfurile si pata dispare complet prin interpolare.
 
     vColor = color;
     gl_Position = uProjection * uView * vec4(P, 1.0);
