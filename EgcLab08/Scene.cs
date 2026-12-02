@@ -146,9 +146,16 @@ public abstract class Scene : IDisposable
     public static Matrix3 NormalMatrix(Matrix4 model)
     {
         // TODO 8.2: matricea normalelor = transpusa inversei părții 3 × 3 a matricei model
-        //   (Matrix3.Invert, Matrix3.Transpose). Până atunci folosim partea 3 × 3 a matricei model:
-        //   corect pentru rotații și scalări uniforme, GREȘIT pentru scalări neuniforme.
-        return new Matrix3(model);
+        Matrix3 m = new Matrix3(model);
+        return Matrix3.Transpose(Matrix3.Invert(m));
+
+        // Răspuns întrebare P2:
+        // Celelalte obiecte din scenă folosesc doar translații, rotații și scalări uniforme (același factor pe X, Y, Z).
+        // 1. Pentru rotații pure, matricea 3x3 este ortogonală (R^-1 = R^T), deci (R^-1)^T = (R^T)^T = R.
+        // 2. Pentru scalări uniforme cu factorul s > 0, (sR)^-1^T = (1/s)R; deoarece în shader normala este
+        //    normalizată (normalize(uNormalMatrix * aNormal)), factorul scalar dispare și direcția rămâne identică.
+        // Prin urmare, new Matrix3(model) este suficientă pentru translații, rotații și scalări uniforme
+        // (dar greșită la scalări neuniforme sau forfecare).
     }
 
     /// <summary>Desenează normalele obiectelor luminate, ca segmente galbene (tasta V).</summary>
