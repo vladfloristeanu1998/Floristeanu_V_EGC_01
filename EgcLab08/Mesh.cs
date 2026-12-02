@@ -136,23 +136,40 @@ public sealed class Mesh : IDisposable
         if (Primitive != PrimitiveType.Triangles) return;
 
         // TODO 8.5: calculul normalelor din triunghiuri
-        //   1. un tablou normals cu VertexCount vectori, inițial (0, 0, 0);
-        //   2. pentru fiecare triunghi (indicii Indices[t], Indices[t + 1], Indices[t + 2], cu t din 3 în 3):
-        //      pozițiile pa, pb, pc (GetPosition), normala feței Vector3.Cross(pb - pa, pc - pa),
-        //      adunată la normals[a], normals[b] și normals[c];
-        //   3. pentru fiecare vârf: SetNormal(v, normals[v] / lungimea lui) (atenție la lungimea 0).
-        //   Până atunci, toate normalele sunt "în sus":
-        for (int v = 0; v < VertexCount; v++) SetNormal(v, Vector3.UnitY);
-        if (!_warned)
+        var normals = new Vector3[VertexCount];
+        for (int t = 0; t + 2 < Indices.Length; t += 3)
         {
-            _warned = true;
-            ConsolePanel.PrintMessage("Mesh.ComputeNormals: toate normalele sunt (0, 1, 0) – TODO 8.5");
+            int a = (int)Indices[t];
+            int b = (int)Indices[t + 1];
+            int c = (int)Indices[t + 2];
+
+            Vector3 pa = GetPosition(a);
+            Vector3 pb = GetPosition(b);
+            Vector3 pc = GetPosition(c);
+
+            Vector3 faceNormal = Vector3.Cross(pb - pa, pc - pa);
+            normals[a] += faceNormal;
+            normals[b] += faceNormal;
+            normals[c] += faceNormal;
         }
+
+        for (int v = 0; v < VertexCount; v++)
+        {
+            float length = normals[v].Length;
+            SetNormal(v, length > 1e-6f ? normals[v] / length : Vector3.UnitY);
+        }
+
+        // Răspuns întrebare P5:
+        // 1. De ce arată greșit: cubul cu 8 vârfuri (SharedCube) folosește aceleași vârfuri în colțuri pentru
+        //    toate cele 3 fețe perpendiculare care se întâlnesc acolo. ComputeNormals face media normalelor
+        //    fețelor vecine, rezultând normale orientate în diagonală; interpolarea lor face ca fețele plate
+        //    să pară curbe ("umflate"), iar muchiile ascuțite dispar.
+        // 2. Ce trebuie schimbat la formă: vârfurile de pe muchiile ascuțite trebuie dublate (separate pe fiecare
+        //    față, ca în Shapes.Cube() cu 6 × 4 = 24 de vârfuri), astfel încât fiecare față să aibă propriile
+        //    vârfuri și să primească exclusiv normala ei.
 
         UpdateVertices();
     }
-
-    private static bool _warned;
 
     /// <summary>Copiază din nou tabloul Vertices (RAM) în VBO (memoria GPU).</summary>
     public void UpdateVertices()
